@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E-KSEPSI | Pengajuan Eksepsi</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#12304a;--blue:#176b87;--teal:#198477;--bg:#f3f6f9;--ink:#203040;--muted:#718096;--line:#e1e8ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}header{background:linear-gradient(115deg,#102b43,#176b87);color:white;padding:20px max(20px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border:1px solid #ffffff80;border-radius:12px;display:grid;place-items:center;font-weight:800}.brand h1{margin:0;font-size:18px}.brand p{margin:4px 0 0;color:#d5e5ee;font-size:12px}.wrap{max-width:1120px;margin:28px auto;padding:0 18px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 3px 12px #19334a08;margin-bottom:16px}.hero{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:18px}.hero h2{margin:0 0 6px}.muted,.sub{color:var(--muted);font-size:13px}.sub{margin:0 0 18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px;margin:10px 0}.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#405466}input,textarea,select{border:1px solid #d6e0e8;border-radius:9px;padding:11px 12px;font:inherit;font-size:14px;width:100%}textarea{min-height:85px;resize:vertical}.btn{border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:#fff}.secondary{background:#edf3f7;color:var(--navy)}.good{background:#e5f5ed;color:#18734f}.bad{background:#fff0ef;color:#b7443c}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab{border:1px solid var(--line);background:white;padding:10px 14px;border-radius:9px;cursor:pointer}.tab.active{background:var(--navy);color:white}.panel{display:none}.panel.active{display:block}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:#fff;border:1px solid var(--line);padding:16px;border-radius:12px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:6px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f7fafc;color:#526779;font-size:11px;text-transform:uppercase}.tag{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}.pending{background:#fff4dc;color:#95670d}.approved{background:#e5f5ed;color:#18734f}.rejected{background:#fff0ef;color:#b7443c}.note{background:#eff7fa;border-left:3px solid var(--blue);padding:12px;border-radius:7px;color:#456174;font-size:12px;line-height:1.6;margin:14px 0}.sig{width:100%;height:150px;border:1px dashed #91a5b5;border-radius:9px;touch-action:none}.hidden{display:none!important}.msg{font-size:13px;margin-top:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}footer{text-align:center;color:#8997a4;font-size:11px;padding:25px}@media(max-width:700px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}.hero{display:block}}
+</style></head>
+<body><header><div class="brand"><div class="logo">E</div><div><h1>E-KSEPSI</h1><p>Sistem Pengajuan Eksepsi Peserta Magang</p></div></div><div style="font-size:12px;color:#d5e5ee;text-align:right">PT TERMINAL TELUK LAMONG<br>Administrasi Kehadiran & Uang Saku</div></header>
+<main class="wrap">
+<section id="publicForm">
+<div class="hero"><div><h2>Formulir Permohonan Eksepsi</h2><p class="muted">Isi data pengajuan dan tanda tangani secara digital.</p></div><button class="btn secondary" id="adminOpen">Login Admin</button></div>
+<div class="card"><form id="submitForm"><div class="grid">
+<div class="field"><label>Nama peserta magang *</label><input id="pname" required></div><div class="field"><label>Email peserta *</label><input id="pemail" type="email" required></div>
+<div class="field"><label>Penempatan / divisi *</label><input id="division" required placeholder="Contoh: Finance & Management Risk"></div><div class="field"><label>Tanggal eksepsi *</label><input id="exdate" type="date" required></div>
+<div class="field"><label>Jam mulai *</label><input id="start" type="time" value="08:00" required></div><div class="field"><label>Jam selesai *</label><input id="end" type="time" value="17:00" required></div>
+<div class="field full"><label>Alasan eksepsi *</label><textarea id="reason" required placeholder="Jelaskan alasan pengajuan eksepsi"></textarea></div>
+<div class="field"><label>Nama mentor *</label><input id="mname" required></div><div class="field"><label>Email mentor *</label><input id="memail" type="email" required></div>
+<div class="field full"><label>Bukti pendukung (PDF/JPG/PNG, maks. 5 MB)</label><input id="evidence" type="file" accept=".pdf,.jpg,.jpeg,.png"></div>
+<div class="field full"><label>Tanda tangan digital peserta *</label><canvas id="participantSig" class="sig" width="1000" height="260"></canvas><div class="actions"><button type="button" class="btn secondary" id="clearParticipantSig">Hapus tanda tangan</button></div></div>
+</div><div class="note">Jam yang diperhitungkan hanya dalam rentang 08.00–17.00. Waktu sebelum 08.00 dan setelah 17.00 diabaikan. Contoh: pengajuan 07.00–18.00 dihitung 9 jam. Pengajuan akan dikirim kepada mentor melalui email untuk persetujuan.</div><button class="btn primary" type="submit">Kirim Pengajuan</button><div id="submitMsg" class="msg"></div></form></div>
+</section>
+<section id="adminLogin" class="card hidden" style="max-width:460px;margin:35px auto"><h2>Login Admin</h2><p class="sub">Akses khusus pengelola rekapitulasi.</p><form id="loginForm"><div class="field"><label>Email admin</label><input id="aemail" type="email" required></div><div class="field"><label>Password</label><input id="apass" type="password" required></div><button class="btn primary">Masuk</button></form><button class="btn secondary" id="backPublic" style="margin-top:12px">Kembali</button><div id="loginMsg" class="msg"></div></section>
+<section id="adminArea" class="hidden"><div class="hero"><div><h2>Rekapitulasi Eksepsi</h2><p class="muted">Seluruh pengajuan peserta magang.</p></div><button class="btn secondary" id="logout">Keluar</button></div><div class="stats"><div class="stat"><small>Total pengajuan</small><strong id="total">0</strong></div><div class="stat"><small>Menunggu</small><strong id="pending">0</strong></div><div class="stat"><small>Disetujui</small><strong id="approved">0</strong></div><div class="stat"><small>Total jam disetujui</small><strong id="hours">0</strong></div></div><div class="card" style="margin-top:16px"><div class="actions" style="margin:0 0 14px"><button class="btn primary" id="export">Unduh Rekap Excel (CSV)</button><button class="btn secondary" onclick="window.print()">Cetak</button></div><div id="adminTable"></div></div></section>
+<section id="mentorArea" class="hidden"><div class="card"><h2>Persetujuan Eksepsi</h2><p class="sub">Tautan persetujuan mentor.</p><div id="mentorInfo"></div><div class="grid"><div class="field"><label>Nama lengkap penanda tangan *</label><input id="signerName" required></div><div class="field"><label>Jabatan / unit kerja *</label><input id="signerTitle" required></div></div><div class="field"><label>Tanda tangan digital mentor *</label><canvas id="mentorSig" class="sig" width="1000" height="260"></canvas><div class="actions"><button class="btn secondary" id="clearMentorSig">Hapus tanda tangan</button></div></div><div class="field"><label>Catatan (opsional)</label><textarea id="mentorNote"></textarea></div><div class="actions"><button class="btn good" id="approve">Setujui & tanda tangani</button><button class="btn bad" id="reject">Tolak pengajuan</button></div><div id="mentorMsg" class="msg"></div></div></section>
+</main><footer>E-KSEPSI · Data pengajuan digunakan untuk administrasi eksepsi peserta magang.</footer>
+<script>
+const SUPABASE_URL='https://qklbboqatcxqpichhakp.supabase.co',SUPABASE_ANON_KEY='sb_publishable_tkCwKPbbqhJhOYTQYPPDMQ_ogm0WJSq';
+const sb=(!SUPABASE_URL.startsWith('GANTI_')&&!SUPABASE_ANON_KEY.startsWith('GANTI_'))?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const $=id=>document.getElementById(id);let mentorToken=new URLSearchParams(location.search).get('mentor_token');let rows=[];
+function setupSig(canvasId,clearId){let c=$(canvasId),x=c.getContext('2d'),down=false,ink=false;function pos(e){let r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return{x:(p.clientX-r.left)*c.width/r.width,y:(p.clientY-r.top)*c.height/r.height}}c.addEventListener('pointerdown',e=>{down=true;let p=pos(e);x.beginPath();x.moveTo(p.x,p.y);e.preventDefault()});c.addEventListener('pointermove',e=>{if(!down)return;let p=pos(e);x.lineWidth=4;x.lineCap='round';x.strokeStyle='#12304a';x.lineTo(p.x,p.y);x.stroke();ink=true;e.preventDefault()});window.addEventListener('pointerup',()=>down=false);$(clearId).onclick=()=>{x.clearRect(0,0,c.width,c.height);ink=false};return{data:()=>ink?c.toDataURL('image/png'):null,clear:()=>{x.clearRect(0,0,c.width,c.height);ink=false}}}
+const pSig=setupSig('participantSig','clearParticipantSig'),mSig=setupSig('mentorSig','clearMentorSig');
+function duration(a,b){let [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);return Math.max(0,Math.min(bh*60+bm,17*60)-Math.max(ah*60+am,8*60))/60}
+function show(id){['publicForm','adminLogin','adminArea','mentorArea'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function msg(id,t){$(id).textContent=t}
+$('adminOpen').onclick=()=>show('adminLogin');$('backPublic').onclick=()=>show('publicForm');
+$('submitForm').onsubmit=async e=>{e.preventDefault();if(!sb)return msg('submitMsg','Database belum dikonfigurasi. Silakan lihat README.');let signature=pSig.data();if(!signature)return msg('submitMsg','Silakan bubuhkan tanda tangan peserta.');let d=duration($('start').value,$('end').value);if(d<=0)return msg('submitMsg','Rentang waktu tidak mencakup jam 08.00–17.00.');msg('submitMsg','Mengirim pengajuan dan email mentor...');let file=$('evidence').files[0],path=null;if(file){if(file.size>5242880)return msg('submitMsg','Ukuran bukti maksimal 5 MB.');let ext=file.name.split('.').pop().toLowerCase();if(!['pdf','jpg','jpeg','png'].includes(ext))return msg('submitMsg','Format bukti harus PDF/JPG/PNG.');path=crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let up=await sb.storage.from('evidence').upload(path,file);if(up.error)return msg('submitMsg',up.error.message)}
+let body={participant_name:$('pname').value,participant_email:$('pemail').value,division:$('division').value,exception_date:$('exdate').value,start_time:$('start').value,end_time:$('end').value,duration_hours:d,reason:$('reason').value,mentor_name:$('mname').value,mentor_email:$('memail').value,participant_signature:signature,evidence_path:path};
+let {data,error}=await sb.functions.invoke('submit-exception',{body});if(error||data?.error)return msg('submitMsg',error?.message||data.error);msg('submitMsg','Pengajuan berhasil dikirim. Tautan persetujuan telah dikirim ke email mentor. Simpan email peserta sebagai referensi.');e.target.reset();pSig.clear()};
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+
+  if(!sb)return msg('loginMsg','Database belum dikonfigurasi.');
+
+  let {data:login,error:loginError}=await sb.auth.signInWithPassword({
+    email:$('aemail').value,
+    password:$('apass').value
+  });
+
+  if(loginError)return msg('loginMsg',loginError.message);
+
+  let {data:u,error:userError}=await sb.auth.getUser();
+
+  if(userError||!u?.user){
+    await sb.auth.signOut();
+    return msg('loginMsg','Gagal mengambil identitas pengguna: '+(userError?.message||'User tidak ditemukan'));
+  }
+
+  let {data:p,error:profileError}=await sb
+    .from('profiles')
+    .select('role')
+    .eq('id',u.user.id)
+    .single();
+
+  if(profileError){
+    await sb.auth.signOut();
+    return msg('loginMsg','Gagal membaca profil: '+profileError.message);
+  }
+
+  if(p?.role!=='admin'){
+    await sb.auth.signOut();
+    return msg('loginMsg','Role yang terbaca bukan admin: '+(p?.role||'kosong'));
+  }
+
+  show('adminArea');
+  await loadAdmin();
+};
+$('logout').onclick=async()=>{await sb.auth.signOut();show('publicForm')};
+async function loadAdmin(){let {data,error}=await sb.from('exception_requests').select('*').order('created_at',{ascending:false});if(error)return alert(error.message);rows=data||[];$('total').textContent=rows.length;$('pending').textContent=rows.filter(x=>x.status==='pending').length;$('approved').textContent=rows.filter(x=>x.status==='approved').length;$('hours').textContent=rows.filter(x=>x.status==='approved').reduce((a,x)=>a+Number(x.duration_hours),0).toFixed(1);$('adminTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Peserta</th><th>Email</th><th>Divisi</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Alasan</th><th>Mentor</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.participant_name)}</td><td>${esc(x.participant_email)}</td><td>${esc(x.division)}</td><td>${x.exception_date}</td><td>${x.start_time}–${x.end_time}</td><td>${x.duration_hours} jam</td><td>${esc(x.reason)}</td><td>${esc(x.mentor_name)}<br>${esc(x.signer_name||'')}</td><td><span class="tag ${x.status}">${x.status}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Belum ada pengajuan.</p>'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('export').onclick=()=>{let cols=['Nama Peserta','Email Peserta','Divisi','Tanggal Eksepsi','Jam Mulai','Jam Selesai','Durasi Jam','Alasan','Nama Mentor','Email Mentor','Nama Penanda Tangan','Jabatan Penanda Tangan','Status'];let data=rows.map(x=>[x.participant_name,x.participant_email,x.division,x.exception_date,x.start_time,x.end_time,x.duration_hours,x.reason,x.mentor_name,x.mentor_email,x.signer_name,x.signer_title,x.status]);let csv=[cols,...data].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Rekap_Eksepsi.csv';a.click();URL.revokeObjectURL(a.href)};
+async function loadMentorToken(){if(!mentorToken)return;show('mentorArea');if(!sb)return msg('mentorMsg','Database belum dikonfigurasi.');let {data,error}=await sb.functions.invoke('mentor-decision',{body:{action:'details',token:mentorToken}});if(error||data?.error)return msg('mentorMsg',error?.message||data.error);$('mentorInfo').innerHTML=`<p><b>Peserta:</b> ${esc(data.request.participant_name)}</p><p><b>Divisi:</b> ${esc(data.request.division)}</p><p><b>Tanggal:</b> ${data.request.exception_date}</p><p><b>Jam:</b> ${data.request.start_time}–${data.request.end_time} (${data.request.duration_hours} jam)</p><p><b>Alasan:</b> ${esc(data.request.reason)}</p><p><b>Ditujukan kepada:</b> ${esc(data.request.mentor_email)}</p>`}
+async function mentorDecision(status){if(!sb)return;if(status==='approved'&&(!pSig||!$('signerName').value.trim()||!$('signerTitle').value.trim()))return msg('mentorMsg','Lengkapi nama, jabatan, dan tanda tangan mentor.');let signature=status==='approved'?mSig.data():null;if(status==='approved'&&!signature)return msg('mentorMsg','Tanda tangan digital mentor wajib diisi.');let {data,error}=await sb.functions.invoke('mentor-decision',{body:{action:status,token:mentorToken,signer_name:$('signerName').value,signer_title:$('signerTitle').value,signature,mentor_note:$('mentorNote').value}});if(error||data?.error)return msg('mentorMsg',error?.message||data.error);msg('mentorMsg',status==='approved'?'Persetujuan berhasil direkam. Terima kasih.':'Pengajuan telah ditolak.')}
+$('approve').onclick=()=>mentorDecision('approved');$('reject').onclick=()=>mentorDecision('rejected');
+if(mentorToken)loadMentorToken();else show('publicForm');
+</script></body></html>
