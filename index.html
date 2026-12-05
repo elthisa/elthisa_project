@@ -78,8 +78,152 @@ $('logout').onclick=async()=>{await sb.auth.signOut();show('publicForm')};
 async function loadAdmin(){let {data,error}=await sb.from('exception_requests').select('*').order('created_at',{ascending:false});if(error)return alert(error.message);rows=data||[];$('total').textContent=rows.length;$('pending').textContent=rows.filter(x=>x.status==='pending').length;$('approved').textContent=rows.filter(x=>x.status==='approved').length;$('hours').textContent=rows.filter(x=>x.status==='approved').reduce((a,x)=>a+Number(x.duration_hours),0).toFixed(1);$('adminTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Peserta</th><th>Email</th><th>Divisi</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Alasan</th><th>Mentor</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.participant_name)}</td><td>${esc(x.participant_email)}</td><td>${esc(x.division)}</td><td>${x.exception_date}</td><td>${x.start_time}–${x.end_time}</td><td>${x.duration_hours} jam</td><td>${esc(x.reason)}</td><td>${esc(x.mentor_name)}<br>${esc(x.signer_name||'')}</td><td><span class="tag ${x.status}">${x.status}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Belum ada pengajuan.</p>'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('export').onclick=()=>{let cols=['Nama Peserta','Email Peserta','Divisi','Tanggal Eksepsi','Jam Mulai','Jam Selesai','Durasi Jam','Alasan','Nama Mentor','Email Mentor','Nama Penanda Tangan','Jabatan Penanda Tangan','Status'];let data=rows.map(x=>[x.participant_name,x.participant_email,x.division,x.exception_date,x.start_time,x.end_time,x.duration_hours,x.reason,x.mentor_name,x.mentor_email,x.signer_name,x.signer_title,x.status]);let csv=[cols,...data].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Rekap_Eksepsi.csv';a.click();URL.revokeObjectURL(a.href)};
-async function loadMentorToken(){if(!mentorToken)return;show('mentorArea');if(!sb)return msg('mentorMsg','Database belum dikonfigurasi.');let {data,error}=await sb.functions.invoke('mentor-decision',{body:{action:'details',token:mentorToken}});if(error||data?.error)return msg('mentorMsg',error?.message||data.error);$('mentorInfo').innerHTML=`<p><b>Peserta:</b> ${esc(data.request.participant_name)}</p><p><b>Divisi:</b> ${esc(data.request.division)}</p><p><b>Tanggal:</b> ${data.request.exception_date}</p><p><b>Jam:</b> ${data.request.start_time}–${data.request.end_time} (${data.request.duration_hours} jam)</p><p><b>Alasan:</b> ${esc(data.request.reason)}</p><p><b>Ditujukan kepada:</b> ${esc(data.request.mentor_email)}</p>`}
-async function mentorDecision(status){if(!sb)return;if(status==='approved'&&(!pSig||!$('signerName').value.trim()||!$('signerTitle').value.trim()))return msg('mentorMsg','Lengkapi nama, jabatan, dan tanda tangan mentor.');let signature=status==='approved'?mSig.data():null;if(status==='approved'&&!signature)return msg('mentorMsg','Tanda tangan digital mentor wajib diisi.');let {data,error}=await sb.functions.invoke('mentor-decision',{body:{action:status,token:mentorToken,signer_name:$('signerName').value,signer_title:$('signerTitle').value,signature,mentor_note:$('mentorNote').value}});if(error||data?.error)return msg('mentorMsg',error?.message||data.error);msg('mentorMsg',status==='approved'?'Persetujuan berhasil direkam. Terima kasih.':'Pengajuan telah ditolak.')}
+async function loadMentorToken() {
+  if (!mentorToken) return;
+
+  show('mentorArea');
+
+  if (!sb) {
+    return msg('mentorMsg', 'Database belum dikonfigurasi.');
+  }
+
+  const { data, error } = await sb.functions.invoke(
+    'mentor-decision',
+    {
+      body: {
+        action: 'details',
+        token: mentorToken
+      }
+    }
+  );
+
+  if (error || data?.error) {
+    return msg('mentorMsg', error?.message || data.error);
+  }
+
+  const r = data.request;
+
+  const statusText = {
+    pending: 'Menunggu Persetujuan',
+    approved: 'Disetujui',
+    rejected: 'Ditolak'
+  };
+
+  $('mentorInfo').innerHTML = `
+    <p><b>Peserta:</b> ${esc(r.participant_name)}</p>
+    <p><b>Divisi:</b> ${esc(r.division)}</p>
+    <p><b>Tanggal:</b> ${r.exception_date}</p>
+    <p><b>Jam:</b> ${r.start_time}–${r.end_time} (${r.duration_hours} jam)</p>
+    <p><b>Alasan:</b> ${esc(r.reason)}</p>
+    <p><b>Ditujukan kepada:</b> ${esc(r.mentor_email)}</p>
+    <p><b>Status Pengajuan:</b> <span id="mentorStatus">${statusText[r.status] || r.status}</span></p>
+  `;
+
+  const isPending = r.status === 'pending';
+
+  $('approve').disabled = !isPending;
+  $('reject').disabled = !isPending;
+
+  const formSections = [
+    $('signerName').parentElement.parentElement,
+    $('mentorSig').parentElement,
+    $('mentorNote').parentElement,
+    $('approve').parentElement
+  ];
+
+  formSections.forEach(section => {
+    section.classList.toggle('hidden', !isPending);
+  });
+
+  if (!isPending) {
+    msg(
+      'mentorMsg',
+      'Pengajuan ini sudah diproses. Anda tidak dapat mengubah keputusan.'
+    );
+  } else {
+    msg('mentorMsg', '');
+  }
+}
+
+async function mentorDecision(status) {
+  if (!sb) return;
+
+  if (
+    status === 'approved' &&
+    (
+      !$('signerName').value.trim() ||
+      !$('signerTitle').value.trim()
+    )
+  ) {
+    return msg(
+      'mentorMsg',
+      'Lengkapi nama dan jabatan penanda tangan.'
+    );
+  }
+
+  const signature = status === 'approved' ? mSig.data() : null;
+
+  if (status === 'approved' && !signature) {
+    return msg(
+      'mentorMsg',
+      'Tanda tangan digital mentor wajib diisi.'
+    );
+  }
+
+  $('approve').disabled = true;
+  $('reject').disabled = true;
+
+  msg('mentorMsg', 'Menyimpan keputusan...');
+
+  const { data, error } = await sb.functions.invoke(
+    'mentor-decision',
+    {
+      body: {
+        action: status,
+        token: mentorToken,
+        signer_name: $('signerName').value,
+        signer_title: $('signerTitle').value,
+        signature,
+        mentor_note: $('mentorNote').value
+      }
+    }
+  );
+
+  if (error || data?.error) {
+    $('approve').disabled = false;
+    $('reject').disabled = false;
+
+    return msg(
+      'mentorMsg',
+      error?.message || data.error
+    );
+  }
+
+  const statusText = {
+    approved: 'Disetujui',
+    rejected: 'Ditolak'
+  };
+
+  $('mentorStatus').textContent = statusText[status];
+
+  $('signerName').value = '';
+  $('signerTitle').value = '';
+  $('mentorNote').value = '';
+
+  mSig.clear();
+
+  $('signerName').parentElement.parentElement.classList.add('hidden');
+  $('mentorSig').parentElement.classList.add('hidden');
+  $('mentorNote').parentElement.classList.add('hidden');
+  $('approve').parentElement.classList.add('hidden');
+
+  msg(
+    'mentorMsg',
+    status === 'approved'
+      ? 'Persetujuan berhasil direkam. Terima kasih.'
+      : 'Pengajuan telah ditolak.'
+  );
+}
 $('approve').onclick=()=>mentorDecision('approved');$('reject').onclick=()=>mentorDecision('rejected');
 if(mentorToken)loadMentorToken();else show('publicForm');
 </script></body></html>
